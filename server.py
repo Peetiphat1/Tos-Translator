@@ -104,7 +104,8 @@ JSON Structure:
     "severity": "CRITICAL" | "HIGH" | "MEDIUM" | "LOW",
     "clause_section": "Reference the section number or snippet (e.g., ข้อ 12.4)",
     "extracted_risk_th": "สรุปความเสี่ยงสั้นๆ เป็นภาษาไทย",
-    "complexity": "High" | "Medium" | "Low"
+    "complexity": "High" | "Medium" | "Low",
+    "original_text_quote": "The exact verbatim original text from the document that caused this risk"
   }
 ]
 
@@ -127,7 +128,8 @@ JSON Structure:
     "section_ref": "e.g., ข้อ 12.4",
     "title_en": "Short English Title (e.g., Account Ban & No Refund)",
     "description_th": "คำอธิบายภาษาพูดแบบ Plain Thai ที่อ่านแล้วเข้าใจทันทีว่าเสียเปรียบอย่างไร",
-    "complexity_label": "High" | "Critical" | "Medium"
+    "complexity_label": "High" | "Critical" | "Medium",
+    "original_text_quote": "Preserve the exact original_text_quote from the map data"
   }
 ]
 
@@ -351,7 +353,8 @@ async def analyze_document(file: UploadFile = File(...)):
                         "section_ref": r.get("clause_section", "Unknown"),
                         "title_en": r.get("category_en", "Risk Identified"),
                         "description_th": r.get("extracted_risk_th", "พบความเสี่ยงในสัญญา (Fallback)"),
-                        "complexity_label": r.get("complexity", "Medium").title() if r.get("complexity") else "Medium"
+                        "complexity_label": r.get("complexity", "Medium").title() if r.get("complexity") else "Medium",
+                        "original_text_quote": r.get("original_text_quote", "ไม่มีข้อความต้นฉบับ")
                     })
 
             import math

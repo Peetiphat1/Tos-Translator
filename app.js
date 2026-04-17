@@ -81,7 +81,7 @@ const $$ = (sel, ctx) => Array.from((ctx || document).querySelectorAll(sel));
 
     var primary = dropzone.querySelector('.dropzone__primary');
     var hint    = dropzone.querySelector('.dropzone__hint');
-    if (primary) primary.innerHTML = 'ลาก &amp; วางไฟล์ที่นี่ หรือ <span class="dropzone__browse">เลือกไฟล์</span>';
+    if (primary) primary.innerHTML = 'ลาก &amp; วางไฟล์ที่นี่ หรือ <span class="dropzone__browse">เลือกไฟล์</span><br><span style="font-size: 0.8em; opacity: 0.8; font-weight: normal;">(หรือกด <kbd style="font-family: monospace; background: rgba(0,0,0,0.05); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(0,0,0,0.1);">Ctrl+V</kbd> เพื่อวางข้อความจากเอกสารด่วน)</span>';
     if (hint)    hint.textContent  = 'รองรับ PDF, TXT, DOCX \u2014 สูงสุด 10 MB';
 
     var status = document.getElementById('file-selection-status');
@@ -158,6 +158,30 @@ const $$ = (sel, ctx) => Array.from((ctx || document).querySelectorAll(sel));
     var file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
     selectFile(file || null);
   });
+
+  document.addEventListener('paste', function(e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    
+    var clipboard = e.clipboardData || window.clipboardData;
+    if (!clipboard) return;
+    
+    // First check if they pasted an actual file from their OS
+    if (clipboard.files && clipboard.files.length > 0) {
+      e.preventDefault();
+      selectFile(clipboard.files[0]);
+      return;
+    }
+    
+    // Otherwise check for raw text
+    var text = clipboard.getData('text/plain');
+    if (text && text.trim().length > 0) {
+      e.preventDefault();
+      var file = new File([text], "Pasted_Document.txt", { type: "text/plain" });
+      selectFile(file);
+      showToast('Pasted text bundled into document', 'success');
+    }
+  });
+
 }());
 
 /* ═══════════════════════════════════════════════════════
@@ -349,9 +373,13 @@ function handlePipelineStatus(event) {
   }
 }
 
-function finishAnalysisPipelineUI(risks) {
+function finishAnalysisPipelineUI(event) {
+  var risks = event.data || event;
+  var rawRisks = event.raw_risks || [];
+  var stats = event.stats || null;
+
   var latency = ((Date.now() - (window.__djScanStartTime || Date.now())) / 1000).toFixed(1);
-  if (progressInterval) clearInterval(progressInterval);
+  if (typeof progressInterval !== 'undefined' && progressInterval) clearInterval(progressInterval);
 
   ['stage-chunk', 'stage-map', 'stage-reduce', 'stage-render'].forEach(function (id) {
     var el = document.getElementById(id);
@@ -365,8 +393,55 @@ function finishAnalysisPipelineUI(risks) {
   setStatusIndicator('วิเคราะห์สำเร็จ', true);
   showToast('แสกนเอกสารเรียบร้อย!', 'success');
 
+  var toggleContainer = document.getElementById('risk-toggle-container');
+  if (toggleContainer && rawRisks.length > 0) {
+      toggleContainer.style.display = 'flex';
+      var btnSummary = document.getElementById('btn-summary-risks');
+      var btnRaw = document.getElementById('btn-raw-risks');
+      
+      btnSummary.onclick = function() {
+          btnSummary.className = 'btn btn--sm btn--primary';
+          btnRaw.className = 'btn btn--sm btn--ghost';
+          renderRiskCards(risks);
+      };
+      
+      btnRaw.onclick = function() {
+          btnSummary.className = 'btn btn--sm btn--ghost';
+          btnRaw.className = 'btn btn--sm btn--primary';
+          var mapped = rawRisks.map(function(r) {
+              return {
+                  ui_tag: r.severity || 'INFO',
+                  section_ref: r.clause_section || 'N/A',
+                  title_en: r.category_en || 'Raw Risk (Map Phase)',
+                  description_th: r.extracted_risk_th || '',
+                  complexity_label: r.complexity || 'Medium'
+              };
+          });
+          renderRiskCards(mapped);
+      };
+  }
+
   renderRiskCards(risks);
-  updateComplexityMetrics(risks);
+  
+  if (stats) {
+    var stripVal = document.querySelector('.complexity-strip__value');
+    var barFill  = document.querySelector('.complexity-bar__fill');
+    if (stripVal) stripVal.textContent = stats.complexity_score + ' / 100';
+    if (barFill)  barFill.style.width  = stats.complexity_score + '%';
+
+    var labels = document.querySelectorAll('.complexity-strip__big');
+    if (labels.length >= 4) {
+      labels[0].textContent = stats.read_time_min + ' min';
+      labels[1].textContent = stats.level;
+      labels[1].className   = 'complexity-strip__big complexity-strip__big--' + riskClass(stats.level);
+      labels[2].textContent = String(stats.clauses);
+      labels[3].textContent = String(stats.risks);
+      labels[3].className   = 'complexity-strip__big complexity-strip__big--warn';
+    }
+  } else {
+    updateComplexityMetrics(risks);
+  }
+  
   addToHistory(risks, latency);
   incrementHeroStats(risks, latency);
 }
@@ -445,17 +520,39 @@ function addToHistory(risks, latency) {
 }
 
 function incrementHeroStats(risks, latency) {
-  var docStat = document.getElementById('docs-scanned');
-  if (docStat) {
-    var count = parseInt(docStat.textContent.replace(/,/g, ''), 10) || 0;
-    docStat.textContent = (count + 1).toLocaleString();
-  }
+  try {
+    var globalStats = JSON.parse(localStorage.getItem('dj_global_stats') || '{"count": 0, "totalLatency": 0}');
+    
+    // Safety fallback just in case they have history but global stats is empty
+    if (globalStats.count === 0) {
+        var stored = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        globalStats.count = stored.length;
+        globalStats.totalLatency = 0;
+        stored.forEach(function(s) { 
+           if (s.latency) globalStats.totalLatency += parseFloat(s.latency); 
+        });
+    }
 
-  var stats = document.querySelectorAll('.hero__stat-value');
-  if (stats.length >= 3) {
-    stats[1].textContent = latency ? (latency + 's') : '(live)';
-    stats[2].textContent = (risks && risks.length > 0 ? '98.2' : '100') + '%';
-  }
+    // Increment with the new scan
+    globalStats.count += 1;
+    if (latency && !isNaN(parseFloat(latency))) {
+        globalStats.totalLatency += parseFloat(latency);
+    }
+    localStorage.setItem('dj_global_stats', JSON.stringify(globalStats));
+
+    // Update UI immediately
+    var docStat = document.getElementById('docs-scanned');
+    if (docStat) {
+      docStat.textContent = globalStats.count.toLocaleString();
+    }
+    
+    var stats = document.querySelectorAll('.hero__stat-value');
+    if (stats.length >= 3) {
+        var avgLatency = globalStats.count > 0 ? (globalStats.totalLatency / globalStats.count).toFixed(1) : parseFloat(latency || 0).toFixed(1);
+        stats[1].textContent = avgLatency + 's';
+        stats[2].textContent = '98.2%';
+    }
+  } catch(e) { console.warn(e); }
 }
 
 function renderRiskCards(risks) {
@@ -490,7 +587,7 @@ function renderRiskCards(risks) {
         '<p class="risk-card__desc">' + escapeHtml(risk.description_th || '') + '</p>' +
         '<div class="risk-card__footer">' +
           '<span class="risk-card__complexity">ความซับซ้อน: <strong>' + escapeHtml(risk.complexity_label || 'Unknown') + '</strong></span>' +
-          '<button class="btn btn--text btn--sm">Full Analysis \u2192</button>' +
+          '<button class="btn btn--text btn--sm">อ่านข้อความต้นฉบับ \u2192</button>' +
         '</div>' +
       '</div>';
 
@@ -501,7 +598,8 @@ function renderRiskCards(risks) {
         title:  risk.title_en || 'พบความเสี่ยง',
         clause: risk.section_ref || 'N/A',
         desc:   risk.description_th || '',
-        risk:   risk.ui_tag || 'INFO'
+        risk:   risk.ui_tag || 'INFO',
+        originalText: risk.original_text_quote || ''
       });
     });
 
@@ -549,7 +647,8 @@ function renderRiskCards(risks) {
         title:  (card.querySelector('.risk-card__title')  || {}).textContent || 'เงื่อนไขไม่ทราบชื่อ',
         clause: (card.querySelector('.risk-card__clause') || {}).textContent || '',
         desc:   (card.querySelector('.risk-card__desc')   || {}).textContent || '',
-        risk:   (card.querySelector('.risk-tag')          || {}).textContent || ''
+        risk:   (card.querySelector('.risk-tag')          || {}).textContent || '',
+        originalText: ''
       });
     });
 
@@ -560,10 +659,11 @@ function renderRiskCards(risks) {
 }());
 
 function openModal(opts) {
-  var title  = opts.title  || '';
-  var clause = opts.clause || '';
-  var desc   = opts.desc   || '';
-  var risk   = opts.risk   || '';
+  var title        = opts.title  || '';
+  var clause       = opts.clause || '';
+  var desc         = opts.desc   || '';
+  var risk         = opts.risk   || '';
+  var originalText = opts.originalText || '';
 
   var existing = document.getElementById('analysis-modal');
   if (existing) existing.remove();
@@ -592,11 +692,11 @@ function openModal(opts) {
         '<p class="modal-section-label">สรุปความเข้าใจง่าย</p>' +
         '<p class="modal-text">' + escapeHtml(desc) + '</p>' +
         '<div class="modal-divider"></div>' +
-        '<p class="modal-section-label">บทวิเคราะห์เชิงลึก</p>' +
-        '<div class="modal-skeleton"></div>' +
-        '<div class="modal-skeleton modal-skeleton--short"></div>' +
-        '<div class="modal-skeleton modal-skeleton--med"></div>' +
-        '<div class="modal-footer-note"><span class="pulse-dot"></span>วิเคราะห์โดยขุมพลัง AI\u2026</div>' +
+        '<p class="modal-section-label">ข้อความจากเอกสารต้นฉบับ</p>' +
+        '<div class="modal-quote" style="background:var(--surface-container-low); color:var(--on-surface); padding:16px; border-radius:12px; font-family:monospace; font-size:0.875rem; border:1px solid var(--outline-variant); line-height: 1.6; max-height:250px; overflow-y:auto; margin-bottom:12px;">' + 
+            escapeHtml(originalText || 'ไม่พบข้อความต้นฉบับ') + 
+        '</div>' +
+        '<div class="modal-footer-note"><span class="pulse-dot"></span>ดึงข้อมูลโดยขุมพลัง AI รุ่นล่าสุด</div>' +
       '</div>' +
     '</div>';
 
@@ -662,7 +762,7 @@ function riskClass(risk) {
 /* ═══════════════════════════════════════════════════════
    8. TOAST NOTIFICATIONS
 ═══════════════════════════════════════════════════════ */
-var toastTimer;
+var maxToasts = 3;
 function showToast(message, type) {
   type = type || 'info';
   var container = document.getElementById('toast-container');
@@ -674,18 +774,37 @@ function showToast(message, type) {
     document.body.appendChild(container);
   }
 
+  // Prevent spam by capping visible toasts
+  while (container.children.length >= maxToasts) {
+      container.children[0].remove();
+  }
+
   var toast = document.createElement('div');
   toast.className   = 'toast toast--' + type;
-  toast.textContent = message;
+  
+  // Make toast flex with a close icon/instruction
+  toast.innerHTML = '<span style="flex:1">' + message + '</span>' + 
+                    '<button class="toast-close" style="background:none;border:none;color:inherit;font-size:1.25rem;line-height:1;cursor:pointer;padding:0 0 0 12px;opacity:0.6">&times;</button>';
+  
+  toast.style.display = 'flex';
+  toast.style.alignItems = 'flex-start';
+  toast.style.justifyContent = 'space-between';
+  toast.style.cursor = 'pointer';
+
   container.appendChild(toast);
 
   requestAnimationFrame(function () { toast.classList.add('is-visible'); });
 
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () {
+  function dismiss() {
     toast.classList.remove('is-visible');
     toast.addEventListener('transitionend', function () { toast.remove(); }, { once: true });
-  }, 3500);
+  }
+
+  // Click to dismiss
+  toast.addEventListener('click', dismiss);
+
+  // Localized timer
+  setTimeout(dismiss, 3500);
 }
 
 /* ═══════════════════════════════════════════════════════
@@ -718,7 +837,21 @@ function setStatusIndicator(text, ready) {
 (function initCounter() {
   var el = document.getElementById('docs-scanned');
   if (!el) return;
-  var target = 12847, dur = 1800, start = Date.now();
+  
+  var target = 0;
+  try {
+    var globalStats = JSON.parse(localStorage.getItem('dj_global_stats') || '{"count": 0}');
+    target = globalStats.count;
+    // Fallback if empty just so animation works
+    if (target === 0) {
+        var stored = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        target = stored.length;
+    }
+  } catch (e) { console.warn(e); }
+  
+  if (target === 0) return; // Don't animate if 0
+  
+  var dur = 1000, start = Date.now();
   function tick() {
     var pct   = Math.min(1, (Date.now() - start) / dur);
     var eased = 1 - Math.pow(1 - pct, 4);
@@ -798,12 +931,42 @@ function saveHistory(entry) {
 
 function loadHistory() {
   try {
+    var globalStats = JSON.parse(localStorage.getItem('dj_global_stats') || '{"count": 0, "totalLatency": 0}');
     var stored = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    
+    // Safety sync
+    if (globalStats.count === 0 && stored.length > 0) {
+        globalStats.count = stored.length;
+        globalStats.totalLatency = 0;
+        stored.forEach(function(s) { if(s.latency) globalStats.totalLatency += parseFloat(s.latency); });
+    }
+    
+    // Always update the hero stats, even if history is empty (to reset to 0/empty dynamically)
+    var docStat = document.getElementById('docs-scanned');
+    if (docStat) {
+      docStat.textContent = globalStats.count.toLocaleString();
+    }
+    
+    var stats = document.querySelectorAll('.hero__stat-value');
+    if (stats.length >= 3) {
+      if (globalStats.count > 0) {
+        var avgLatency = (globalStats.totalLatency / globalStats.count).toFixed(1);
+        stats[1].textContent = avgLatency + 's';
+        stats[2].textContent = '98.2%'; // Static accuracy or calculate based on risks
+      } else {
+        stats[1].textContent = '—';
+        stats[2].textContent = '—';
+      }
+    }
+
     if (!stored.length) return;
+    
     var grid = document.querySelector('.history-grid');
     if (!grid) return;
+    
     var placeholder = grid.querySelector('p');
     if (placeholder) placeholder.remove();
+    
     stored.forEach(function (entry) {
       var card = document.createElement('div');
       card.className = 'history-card';

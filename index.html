@@ -87,7 +87,7 @@
                 <line x1="9" y1="15" x2="15" y2="15"/>
               </svg>
             </div>
-            <p class="dropzone__primary">ลาก &amp; วางไฟล์ที่นี่ หรือ <span class="dropzone__browse">เลือกไฟล์</span></p>
+            <p class="dropzone__primary">ลาก &amp; วางไฟล์ที่นี่ หรือ <span class="dropzone__browse">เลือกไฟล์</span><br><span style="font-size: 0.8em; opacity: 0.8; font-weight: normal;">(หรือกด <kbd style="font-family: monospace; background: rgba(0,0,0,0.05); padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(0,0,0,0.1);">Ctrl+V</kbd> เพื่อวางข้อความจากเอกสารด่วน)</span></p>
             <p class="dropzone__hint" id="dropzone-hint">รองรับ PDF, TXT, DOCX &mdash; ไม่เกิน 10 MB</p>
           </div>
           <!-- Full-cover invisible input: clicking anywhere on dropzone natively triggers it -->
@@ -192,7 +192,7 @@
       <div class="risk-section-header" style="display: none; justify-content: space-between; align-items: center; margin-bottom: 16px; margin-top: 24px;" id="risk-toggle-container">
         <h3 style="font-weight: 800; font-size: 1.25rem;">ผลการวิเคราะห์</h3>
         <div class="risk-toggle" style="display: flex; gap: 8px;">
-            <button id="btn-summary-risks" class="btn btn--sm btn--primary">บทสรุปผู้บริหาร</button>
+            <button id="btn-summary-risks" class="btn btn--sm btn--primary">บทสรุป</button>
             <button id="btn-raw-risks" class="btn btn--sm btn--ghost">ความเสี่ยงทั้งหมด (Raw)</button>
         </div>
       </div>
@@ -224,11 +224,11 @@
         <span class="complexity-strip__big">—</span>
       </div>
       <div class="complexity-strip__item">
-        <span class="complexity-strip__label">ข้อที่ถูกระบุ</span>
+        <span class="complexity-strip__label">ความเสี่ยงที่พบ</span>
         <span class="complexity-strip__big">—</span>
       </div>
       <div class="complexity-strip__item" id="history">
-        <span class="complexity-strip__label">ความเสี่ยงที่พบ</span>
+        <span class="complexity-strip__label">ความเสี่ยงสูงที่พบ</span>
         <span class="complexity-strip__big">—</span>
       </div>
     </div>
@@ -251,8 +251,8 @@
   <!-- ─── PAGE FOOTER ───────────────────────────────────────── -->
   <footer class="site-footer" role="contentinfo">
     <div class="site-footer__inner">
-      <p class="site-footer__brand">⚖ The Digital Jurist</p>
-      <p class="site-footer__copy">© 2026 Digital Jurist LLC — ไม่ใช่คำแนะนำทางกฎหมาย ใช้เพื่อเป็นข้อมูลเบื้องต้นเท่านั้น</p>
+      <p class="site-footer__brand">⚖ The ToS Translator</p>
+      <p class="site-footer__copy">© 2026 The ToS Translator — ไม่ใช่คำแนะนำทางกฎหมาย ใช้เพื่อเป็นข้อมูลเบื้องต้นเท่านั้น</p>
     </div>
   </footer>
 
