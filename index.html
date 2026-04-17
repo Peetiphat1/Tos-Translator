@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ToS Translator – The Digital Jurist</title>
+  <meta name="description" content="AI-powered Terms of Service auditor. Upload any EULA or ToS document and receive an instant, plain-language risk analysis from The Digital Jurist." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=7" />
+</head>
+<body>
+
+  <!-- ─── NAV ─────────────────────────────────────────────── -->
+  <header class="nav" role="banner">
+    <div class="nav__inner">
+      <a href="#" class="nav__logo" aria-label="The Digital Jurist home">
+        <span class="nav__logo-icon" aria-hidden="true">⚖</span>
+        <span class="nav__logo-text">ToS Translator</span>
+        <span class="nav__logo-badge">Academic Tier</span>
+      </a>
+      <nav class="nav__links" role="navigation" aria-label="Primary navigation">
+        <a href="#upload"  class="nav__link nav__link--active" id="nav-dashboard">หน้าหลัก</a>
+        <a href="#history" class="nav__link" id="nav-history">ประวัติ</a>    
+      </nav>
+      <div class="nav__actions">
+        <span class="nav__status" id="status-indicator" aria-live="polite">
+          <span class="nav__status-dot"></span>
+          AI พร้อมใช้งาน
+        </span>
+        <button class="btn btn--ghost btn--sm" id="mobile-menu-btn" aria-label="Open menu" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="3" y1="8" x2="21" y2="8"/><line x1="3" y1="16" x2="21" y2="16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ─── HERO BAND ─────────────────────────────────────────── -->
+  <section class="hero" aria-label="Page introduction">
+    <div class="hero__inner">
+      <div class="hero__text">
+        <p class="hero__label">ระบบตรวจสอบข้อกฎหมายเชิงอรรถศาสตร์ v2.1</p>
+        <h1 class="hero__title">ถอดรหัสสัญญาที่ซับซ้อน<br/><span class="hero__title-accent">รู้ก่อนตกลง</span></h1>
+        <p class="hero__sub">อัปโหลดเงื่อนไขการให้บริการ (ToS) หรือ EULA ระบบจะประมวลผลเอกสาร วิเคราะห์ความเสี่ยง และสรุปผลเป็นภาษาทั่วไปที่เข้าใจง่ายชั่วพริบตา</p>
+      </div>
+      <div class="hero__stats" role="list" aria-label="System statistics">
+        <div class="hero__stat" role="listitem">
+          <span class="hero__stat-value" id="docs-scanned">0</span>
+          <span class="hero__stat-label">เอกสารที่วิเคราะห์แล้ว</span>
+        </div>
+        <div class="hero__stat" role="listitem">
+          <span class="hero__stat-value">—</span>
+          <span class="hero__stat-label">เวลาประมวลผลเฉลี่ย</span>
+        </div>
+        <div class="hero__stat" role="listitem">
+          <span class="hero__stat-value">—</span>
+          <span class="hero__stat-label">อัตราความแม่นยำ</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── MAIN GRID ─────────────────────────────────────────── -->
+  <main class="workspace" id="workspace" role="main">
+
+    <!-- ── LEFT COLUMN: Upload & Preview ──────────────────── -->
+    <section class="panel panel--left" aria-labelledby="upload-heading">
+
+      <!-- Upload Zone -->
+      <div class="upload-zone" id="upload" role="region" aria-labelledby="upload-heading">
+        <div class="section-header">
+          <span class="section-number">01</span>
+          <div>
+            <h2 class="section-title" id="upload-heading">อัปโหลด ToS / EULA</h2>
+            <p class="section-sub">นำเข้าสัญญาเพื่อเริ่มการทำงาน</p>
+          </div>
+        </div>
+
+        <label class="dropzone" id="dropzone" tabindex="0" aria-label="Drop zone: drag and drop a file or click to browse" aria-describedby="dropzone-hint">
+          <div class="dropzone__inner">
+            <div class="dropzone__icon" aria-hidden="true">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="12" y1="18" x2="12" y2="12"/>
+                <line x1="9" y1="15" x2="15" y2="15"/>
+              </svg>
+            </div>
+            <p class="dropzone__primary">ลาก &amp; วางไฟล์ที่นี่ หรือ <span class="dropzone__browse">เลือกไฟล์</span></p>
+            <p class="dropzone__hint" id="dropzone-hint">รองรับ PDF, TXT, DOCX &mdash; ไม่เกิน 10 MB</p>
+          </div>
+          <!-- Full-cover invisible input: clicking anywhere on dropzone natively triggers it -->
+          <input type="file" id="file-input" accept=".pdf,.txt,.docx"
+                 style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:1;"
+                 aria-label="Upload document" />
+        </label>
+        <!-- Shows "Selected: filename" after a file is chosen -->
+        <div id="file-selection-status" role="status" aria-live="polite"></div>
+      </div>
+
+      <!-- พรีวิวเอกสารแบบเรียลไทม์ -->
+      <div class="doc-preview" id="doc-preview" role="region" aria-labelledby="preview-heading">
+        <div class="section-header section-header--inline">
+          <h3 class="section-title section-title--sm" id="preview-heading">พรีวิวเอกสารแบบเรียลไทม์</h3>
+          <span class="badge badge--processing" id="preview-badge" aria-live="polite">รอไฟล์อัปโหลด</span>
+        </div>
+
+        <div class="stream" id="stream-container" aria-label="Document text stream">
+          <div class="stream__item stream__item--active" id="stream-item-1">
+            <span class="stream__tag">ข้อ 12.4</span>
+            <p class="stream__text">We reserve the right to modify, suspend, or discontinue the Service (or any part or content thereof) at any time with or without notice to you. You agree that we will not be liable to you or to any third party for any modification, suspension, or discontinuance of the Service…</p>
+            <div class="stream__risk stream__risk--critical" aria-label="Critical risk">CRITICAL</div>
+          </div>
+
+          <div class="stream__item" id="stream-item-2">
+            <span class="stream__tag">ข้อ 15.1 (IP)</span>
+            <p class="stream__text">By using the Services, you grant us a worldwide, non-exclusive, royalty-free, sublicensable and transferable license to use, reproduce, distribute, prepare derivative works of, display, and perform the User Content in connection with the Service and our (and our successors' and affiliates') business…</p>
+            <div class="stream__risk stream__risk--high" aria-label="High risk">HIGH</div>
+          </div>
+
+          <div class="stream__item" id="stream-item-3">
+            <span class="stream__tag">ข้อ 22.7 (ARB)</span>
+            <p class="stream__text">Any dispute, claim or controversy arising out of or relating to this Agreement shall be determined by binding arbitration before one arbitrator. You agree to give up your right to go to court…</p>
+            <div class="stream__risk stream__risk--caution" aria-label="Caution">CAUTION</div>
+          </div>
+
+          <div class="stream__footer" id="stream-footer" aria-live="polite">
+            <span class="stream__scanning">
+              <span class="pulse-dot" aria-hidden="true"></span>
+              กำลังตรวจสอบ metadata ของเอกสาร…
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── RIGHT COLUMN: วิเคราะห์ความเสี่ยง ───────────────────── -->
+    <section class="panel panel--right" aria-labelledby="risk-heading">
+
+      <!-- วิเคราะห์ความเสี่ยง Header -->
+      <div class="section-header" id="risk">
+        <span class="section-number">02</span>
+        <div>
+          <h2 class="section-title" id="risk-heading">วิเคราะห์ความเสี่ยง</h2>
+          <p class="section-sub">ตรวจสอบสัญญาและสรุปข้อความ</p>
+        </div>
+        <button class="btn btn--primary btn--sm" id="scan-btn"
+                disabled aria-disabled="true"
+                aria-label="Start semantic scan — select a file first">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          เริ่มการสแกน
+        </button>
+      </div>
+
+      <!-- Progress Pipeline -->
+      <div class="pipeline" id="pipeline" role="status" aria-label="Analysis pipeline status" aria-live="polite">
+        <div class="pipeline__stage" id="stage-chunk">
+          <span class="pipeline__icon" aria-hidden="true">○</span>
+          <div class="pipeline__info">
+            <span class="pipeline__name">เตรียมเอกสารและแบ่งส่วน</span>
+            <span class="pipeline__detail">—</span>
+          </div>
+        </div>
+        <div class="pipeline__stage" id="stage-map">
+          <span class="pipeline__icon" aria-hidden="true">○</span>
+          <div class="pipeline__info">
+            <span class="pipeline__name">กำลังรัน Map Phase</span>
+            <span class="pipeline__detail" id="map-progress">—</span>
+          </div>
+          <div class="pipeline__bar" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Map phase progress">
+            <div class="pipeline__bar-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="pipeline__stage" id="stage-reduce">
+          <span class="pipeline__icon" aria-hidden="true">○</span>
+          <div class="pipeline__info">
+            <span class="pipeline__name">กำลังรัน Reduce Phase</span>
+            <span class="pipeline__detail">—</span>
+          </div>
+        </div>
+        <div class="pipeline__stage" id="stage-render">
+          <span class="pipeline__icon" aria-hidden="true">○</span>
+          <div class="pipeline__info">
+            <span class="pipeline__name">กำลังสร้างรายงาน</span>
+            <span class="pipeline__detail">—</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Risk Cards -->
+      <div class="risk-section-header" style="display: none; justify-content: space-between; align-items: center; margin-bottom: 16px; margin-top: 24px;" id="risk-toggle-container">
+        <h3 style="font-weight: 800; font-size: 1.25rem;">ผลการวิเคราะห์</h3>
+        <div class="risk-toggle" style="display: flex; gap: 8px;">
+            <button id="btn-summary-risks" class="btn btn--sm btn--primary">บทสรุปผู้บริหาร</button>
+            <button id="btn-raw-risks" class="btn btn--sm btn--ghost">ความเสี่ยงทั้งหมด (Raw)</button>
+        </div>
+      </div>
+      <div class="risk-cards"  role="list" aria-label="Identified risk clauses">
+        <p class="risk-card__desc" style="padding: 24px;">รอการอัปโหลดไฟล์...</p>
+      </div>
+
+
+
+    </section>
+  </main>
+
+  <!-- ─── COMPLEXITY STRIP ──────────────────────────────────── -->
+  <section class="complexity-strip" aria-label="Document metrics summary">
+    <div class="complexity-strip__inner">
+      <div class="complexity-strip__item">
+        <span class="complexity-strip__label">ดัชนีความซับซ้อน</span>
+        <div class="complexity-bar" role="meter" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Complexity index: 0 out of 100">
+          <div class="complexity-bar__fill" style="width: 0%"></div>
+        </div>
+        <span class="complexity-strip__value">—</span>
+      </div>
+      <div class="complexity-strip__item">
+        <span class="complexity-strip__label">เวลาอ่านโดยประมาณ</span>
+        <span class="complexity-strip__big">—</span>
+      </div>
+      <div class="complexity-strip__item">
+        <span class="complexity-strip__label">คะแนนความเสี่ยง</span>
+        <span class="complexity-strip__big">—</span>
+      </div>
+      <div class="complexity-strip__item">
+        <span class="complexity-strip__label">ข้อที่ถูกระบุ</span>
+        <span class="complexity-strip__big">—</span>
+      </div>
+      <div class="complexity-strip__item" id="history">
+        <span class="complexity-strip__label">ความเสี่ยงที่พบ</span>
+        <span class="complexity-strip__big">—</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── HISTORY ข้อ ───────────────────────────────────── -->
+  <section class="history-section" aria-labelledby="history-heading">
+    <div class="history-section__inner">
+      <div class="content-header">
+        <h2 class="content-title" id="history-heading">ประวัติการใช้งาน</h2>
+        <p class="content-sub">เอกสารที่วิเคราะห์ไปแล้ว</p>
+      </div>
+      <div class="history-grid" role="list" aria-label="Audit history">
+        <p class="content-sub" style="padding: 24px;">ยังไม่มีประวัติการใช้งาน</p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ─── PAGE FOOTER ───────────────────────────────────────── -->
+  <footer class="site-footer" role="contentinfo">
+    <div class="site-footer__inner">
+      <p class="site-footer__brand">⚖ The Digital Jurist</p>
+      <p class="site-footer__copy">© 2026 Digital Jurist LLC — ไม่ใช่คำแนะนำทางกฎหมาย ใช้เพื่อเป็นข้อมูลเบื้องต้นเท่านั้น</p>
+    </div>
+  </footer>
+
+  <script src="app.js?v=9"></script>
+</body>
+</html>
