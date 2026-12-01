@@ -215,7 +215,7 @@ async function handleFile(file) {
   startAnalysisPipelineUI();
 
   try {
-    var response = await fetch('http://127.0.0.1:8000/v1/analyze', {
+    var response = await fetch('/v1/analyze', {
       method: 'POST',
       body:   formData
     });
@@ -550,7 +550,6 @@ function incrementHeroStats(risks, latency) {
     if (stats.length >= 3) {
         var avgLatency = globalStats.count > 0 ? (globalStats.totalLatency / globalStats.count).toFixed(1) : parseFloat(latency || 0).toFixed(1);
         stats[1].textContent = avgLatency + 's';
-        stats[2].textContent = '98.2%';
     }
   } catch(e) { console.warn(e); }
 }
@@ -952,10 +951,8 @@ function loadHistory() {
       if (globalStats.count > 0) {
         var avgLatency = (globalStats.totalLatency / globalStats.count).toFixed(1);
         stats[1].textContent = avgLatency + 's';
-        stats[2].textContent = '98.2%'; // Static accuracy or calculate based on risks
       } else {
         stats[1].textContent = '—';
-        stats[2].textContent = '—';
       }
     }
 
@@ -1073,7 +1070,7 @@ loadHistory();
     var formData = new FormData();
     formData.append('file', file);
 
-    var apiPromise = fetch('http://127.0.0.1:8000/v1/analyze', {
+    var apiPromise = fetch('/v1/analyze', {
       method: 'POST',
       body: formData
     });

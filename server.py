@@ -23,11 +23,11 @@ def _load_env(path: str = ".env") -> None:
         logging.warning(".env file not found — using system environment variables only")
 
 _load_env()
-from typing import List, Dict
+from typing import List, Dict, Literal, Type
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, TypeAdapter, field_validator
 from pypdf import PdfReader
 from docx import Document
 import openai
@@ -135,6 +135,48 @@ JSON Structure:
 
 Combined Map Data:
 """
+
+# --- Output schemas: every LLM reply is checked before it is used ---
+Severity = Literal["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+
+def _upper(value):
+    return value.strip().upper() if isinstance(value, str) else value
+
+class MapRisk(BaseModel):
+    category_en: str = Field(min_length=1)
+    severity: Severity
+    clause_section: str = ""
+    extracted_risk_th: str = Field(min_length=1)
+    complexity: str = "Medium"
+    original_text_quote: str = Field(min_length=1)
+
+    _normalise = field_validator("severity", mode="before")(_upper)
+
+class SummaryRisk(BaseModel):
+    ui_tag: Severity
+    section_ref: str = ""
+    title_en: str = Field(min_length=1)
+    description_th: str = Field(min_length=1)
+    complexity_label: str = "Medium"
+    original_text_quote: str = ""
+
+    _normalise = field_validator("ui_tag", mode="before")(_upper)
+
+def parse_risks(raw: str, schema: Type[BaseModel]) -> List[Dict]:
+    """Parse an LLM reply. Raises ValueError if it is not a valid list of risks."""
+    data = json.loads(raw)
+    return [item.model_dump() for item in TypeAdapter(List[schema]).validate_python(data)]
+
+def ask_for_risks(prompt: str, schema: Type[BaseModel], attempts: int = 2) -> List[Dict]:
+    """Call the LLM and ask again if the reply fails validation."""
+    for attempt in range(1, attempts + 1):
+        raw = run_llm(prompt)
+        try:
+            return parse_risks(raw, schema)
+        except ValueError as e:  # covers bad JSON and Pydantic errors
+            logging.warning(f"Invalid LLM output (attempt {attempt}/{attempts}): {e}")
+            if attempt == attempts:
+                raise
 
 def extract_text(file: UploadFile) -> str:
     content = ""
@@ -283,11 +325,7 @@ async def analyze_document(file: UploadFile = File(...)):
                 logging.info(f"Processing chunk {idx+1}/{len(chunks)}")
                 full_prompt = f"{MAP_PROMPT}\\n{chunk_text}"
                 try:
-                    mapped_result_txt = await asyncio.to_thread(run_llm, full_prompt, True)
-                    mapped_risks = json.loads(mapped_result_txt)
-                    if isinstance(mapped_risks, list):
-                        return mapped_risks
-                    return []
+                    return await asyncio.to_thread(ask_for_risks, full_prompt, MapRisk)
                 except Exception as e:
                     logging.error(f"Error in Map phase for chunk {idx}: {e}")
                     raise Exception(f"Analysis failed during processing: {str(e)}")
@@ -329,7 +367,7 @@ async def analyze_document(file: UploadFile = File(...)):
                 import time
                 start_t = time.time()
                 reduce_task = asyncio.create_task(
-                    asyncio.to_thread(run_llm, reduce_prompt_full, True)
+                    asyncio.to_thread(ask_for_risks, reduce_prompt_full, SummaryRisk)
                 )
                 
                 while not reduce_task.done():
@@ -342,8 +380,7 @@ async def analyze_document(file: UploadFile = File(...)):
                     }) + "\n"
                     await asyncio.sleep(1)
                     
-                final_result_txt = reduce_task.result()
-                final_risks = json.loads(final_result_txt)
+                final_risks = reduce_task.result()
             except Exception as e:
                 logging.error(f"Error in Reduce phase: {e}")
                 final_risks = []
